@@ -7,7 +7,7 @@ export function makePlane() {
     x: STRIP.x, z: STRIP.z - 330, y: 254, heading: 0, pitch: 0, bank: 0,
     speed: 0, throttle: 0, vspeed: 0, flaps: false, airborne: false,
     tank: 100, fuel: 100, hull: 100, dropping: false, scooping: false,
-    stalled: false, crashed: false, landed: false, prop: 0,
+    stalled: false, crashed: false, landed: false, prop: 0, touchdownGrade: '',
   };
 }
 export function stallSpeed(p) { return (p.flaps ? 24 : 31) + p.tank * 0.045; }
@@ -41,11 +41,15 @@ export function stepFlight(p, input, dt, wind, events) {
     const liftSink = p.stalled ? -7.5 : 0;
     p.vspeed = p.speed * Math.sin(p.pitch) * 0.86 + liftSink;
   } else {
+    if (p.touchdownGrade) { // rollout braking after a judged touchdown
+      p.speed = Math.max(0, p.speed - dt * (4 + p.speed * 0.22));
+      if (p.speed < 12 && !p.landed) { p.landed = true; events.push('landed:' + p.touchdownGrade); }
+    }
     p.heading = wrap(p.heading + input.roll * dt * clamp(p.speed / 30, 0, 1) * 0.35);
     p.vspeed = 0;
     p.y = terrainHeight(p.x, p.z) + 2.2;
     if (p.speed > stallSpeed(p) + 5 && (input.pitch > 0.12 || p.speed > 58)) {
-      p.airborne = true; p.pitch = 0.24; p.vspeed = 4.5; p.y += 1.5; events.push('liftoff');
+      p.airborne = true; p.touchdownGrade = ''; p.pitch = 0.24; p.vspeed = 4.5; p.y += 1.5; events.push('liftoff');
     }
   }
   const fx = Math.sin(p.heading), fz = Math.cos(p.heading);
@@ -73,7 +77,7 @@ export function stepFlight(p, input, dt, wind, events) {
     const verdict = judgeTouchdown(p, ground);
     if (verdict.crash) { p.crashed = true; events.push('crash:' + verdict.why); }
     else if (onStrip(p.x, p.z) && p.speed < 46) {
-      p.airborne = false;
+      p.airborne = false; p.touchdownGrade = verdict.grade;
       if (p.speed < 12) { p.landed = true; events.push('landed:' + verdict.grade); }
     } else if (overWater && p.speed > 30 && p.speed < 62 && Math.abs(p.bank) < 0.3) {
       p.y = ground + 6; // planing on the river, keep flying

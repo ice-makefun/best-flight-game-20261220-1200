@@ -163,7 +163,7 @@ function handleEvent(ev) {
       endSortie(false, 'Put her down rough, away from the strip.');
     } else {
       say('Touchdown grade ' + grade + ' — throttle up to go again, fires still burning');
-      g.plane.landed = false;
+      g.plane.landed = false; g.plane.touchdownGrade = '';
     }
   }
 }
@@ -209,7 +209,7 @@ function frame(now) {
 // rendered moment with several systems on screen at once.
 function stageShot(name) {
   const g = game, p = g.plane;
-  g.phase = 'fly'; g.elapsed = 214; g.score = 4860; g.scoops = 2; g.waterDropped = 168;
+  g.phase = 'fly'; g.time = 42; g.elapsed = 214; g.score = 4860; g.scoops = 2; g.waterDropped = 168;
   g.fires[0].out = true; g.fires[0].intensity = 0;
   g.fires[1].out = true; g.fires[1].intensity = 0;
   if (name === 'cover' || name === 'cockpit') {
@@ -247,7 +247,6 @@ function stageShot(name) {
     p.x = STRIP.x; p.z = STRIP.z + 120; p.y = 254; p.heading = 0.3; p.speed = 0;
     p.tank = 12; p.fuel = 54; p.hull = 86;
   }
-  g.time = 42;
   render();
 }
 function selftest() {
@@ -283,6 +282,12 @@ function selftest() {
   ok('gentle strip landing grades S/A', ['S', 'A'].includes(judgeTouchdown(good, 252).grade));
   ok('hard sink crashes', judgeTouchdown({ ...good, vspeed: -14 }, 252).crash);
   ok('banked touchdown crashes', judgeTouchdown({ ...good, bank: 0.9 }, 252).crash);
+  const roll = { ...makePlane(), x: STRIP.x, z: STRIP.z - 200, y: 254.2, speed: 40,
+    vspeed: -2, bank: 0.03, heading: 0, airborne: true, throttle: 0 };
+  const rollEv = [];
+  for (let i = 0; i < 60 * 20 && !roll.landed; i++)
+    stepFlight(roll, { pitch: 0, roll: 0, throttle: -1, drop: false }, 1 / 60, { x: 0, z: 0 }, rollEv);
+  ok('rollout landing wins', roll.landed && rollEv.some(e => e.startsWith('landed:')));
   // Fuel range: full throttle endurance covers the circuit.
   ok('fuel endurance > 12 min', 100 / (0.018 + 0.105) > 720);
   // Terrain variety: canyon walls tower over the river.

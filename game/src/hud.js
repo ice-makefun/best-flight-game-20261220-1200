@@ -192,7 +192,7 @@ export function drawCockpit(ctx, g, t) {
   attitude(ctx, 500, 592, 62, p);
   gauge(ctx, 670, 592, 62, 'ALTIMETER', (p.y * 3.28 % 1000) / 1000, Math.round(p.y * 3.28) + ' ft');
   gauge(ctx, 840, 592, 62, 'HEADING', headingDeg(p) / 360, String(Math.round(headingDeg(p))).padStart(3, '0') + '°');
-  gauge(ctx, 1006, 592, 62, 'WATER TANK', p.tank / 100, Math.round(p.tank) + '%');
+  gauge(ctx, 972, 592, 58, 'WATER TANK', p.tank / 100, Math.round(p.tank) + '%');
   // Warning lamps.
   const lamps = [['STALL', p.stalled, '#ff5a4d'], ['FLAPS', p.flaps, '#57c785'],
     ['TANK LOW', p.tank < 20, '#ffb84d'], ['HEAT', g.heatWarn, '#ff7a2e'], ['SCOOP', p.scooping, '#4db8e8']];
